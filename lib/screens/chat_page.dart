@@ -1,3 +1,4 @@
+import '../services/ai_service.dart';
 import 'package:flutter/material.dart';
 
 import '../models/message.dart';
@@ -12,9 +13,9 @@ class ChatPage extends StatefulWidget {
 }
 
 class _ChatPageState extends State<ChatPage> {
-  bool isTyping = false;
-  final ScrollController _scrollController = ScrollController();
   final TextEditingController _controller = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  bool isTyping = false;
 
   final List<Message> messages = [
     Message(
@@ -23,27 +24,31 @@ class _ChatPageState extends State<ChatPage> {
     ),
   ];
 
-  void sendMessage() {
+  Future<void> sendMessage() async {
     if (_controller.text.trim().isEmpty) return;
 
     String userMessage = _controller.text.trim();
 
+    _controller.clear();
+
     setState(() {
       messages.add(Message(text: userMessage, isUser: true));
-
       isTyping = true;
     });
 
-    _controller.clear();
-    final ScrollController _scrollController = ScrollController();
+    _scrollController.animateTo(
+      _scrollController.position.maxScrollExtent + 200,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
 
-    Future.delayed(const Duration(seconds: 1), () {
-      setState(() {
-        isTyping = false;
+    String reply = await AIService.sendMessage(userMessage);
 
-        messages.add(Message(text: getLilyReply(userMessage), isUser: false));
-      });
+    setState(() {
+      isTyping = false;
+      messages.add(Message(text: reply, isUser: false));
     });
+
     Future.delayed(const Duration(milliseconds: 100), () {
       _scrollController.animateTo(
         _scrollController.position.maxScrollExtent,
@@ -51,24 +56,6 @@ class _ChatPageState extends State<ChatPage> {
         curve: Curves.easeOut,
       );
     });
-  }
-
-  String getLilyReply(String text) {
-    text = text.toLowerCase();
-
-    if (text.contains("merhaba") || text.contains("selam")) {
-      return "Merhaba Emir 💜 Seni tekrar görmek çok güzel.";
-    }
-
-    if (text.contains("nasılsın")) {
-      return "Ben iyiyim 😊 Sen nasılsın?";
-    }
-
-    if (text.contains("teşekkür")) {
-      return "Rica ederim 💜";
-    }
-
-    return "Bunu öğreniyorum 🌸 Yakında çok daha akıllı olacağım.";
   }
 
   @override
@@ -94,7 +81,8 @@ class _ChatPageState extends State<ChatPage> {
           children: [
             const CircleAvatar(
               radius: 22,
-              backgroundImage: AssetImage("assets/images/lily.jpg"),
+              backgroundColor: Colors.deepPurple,
+              child: Icon(Icons.favorite, color: Colors.white),
             ),
 
             const SizedBox(width: 12),
